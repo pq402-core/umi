@@ -70,6 +70,15 @@ test('it has helpers for certain currencies', (t) => {
   amountEquals(t, createAmount(2_500_000_000, 'SOL', 9), 'SOL 2.500000000');
 });
 
+test('it can create amounts from small decimals that use exponential notation', (t) => {
+  // These decimals are rendered by Number.toString() as "1e-7", "1e-9", etc.
+  amountEquals(t, sol(0.0000001), 'SOL 0.000000100');
+  amountEquals(t, sol(0.000000001), 'SOL 0.000000001');
+  amountEquals(t, usd(0.0000001), 'USD 0.00');
+  amountEquals(t, multiplyAmount(sol(1), 0.0000001), 'SOL 0.000000100');
+  amountEquals(t, divideAmount(sol(1), 0.0000001), 'SOL 10000000.000000000');
+});
+
 test('it can create amounts representing SPL tokens', (t) => {
   amountEquals(t, tokenAmount(1), '1 Token');
   amountEquals(t, tokenAmount(1, undefined, 5), '1.00000 Token');

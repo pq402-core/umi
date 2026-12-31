@@ -268,6 +268,26 @@ export const subtractAmounts = <
 };
 
 /**
+ * Decomposes a decimal JavaScript number into an integer numerator and a
+ * power-of-ten denominator such that `numerator / denominator` equals the
+ * original number. Unlike `value.toString().split('.')`, this also supports
+ * values that `toString` renders in exponential notation (e.g. `1e-7` or
+ * `1e21`), which `BigInt(...)` would otherwise fail to parse.
+ */
+const decimalNumberToFraction = (value: number): [bigint, bigint] => {
+  const [mantissa, exponent] = value.toString().split(/e/i);
+  const [units, decimals = ''] = mantissa.split('.');
+  let numerator = BigInt(units + decimals);
+  let denominator = BigInt(10) ** BigInt(decimals.length);
+  if (exponent !== undefined) {
+    const e = Number(exponent);
+    if (e >= 0) numerator *= BigInt(10) ** BigInt(e);
+    else denominator *= BigInt(10) ** BigInt(-e);
+  }
+  return [numerator, denominator];
+};
+
+/**
  * Multiplies an amount by a given multiplier.
  * @category Utils — Amounts
  */
@@ -282,14 +302,11 @@ export const multiplyAmount = <
     return { ...left, basisPoints: left.basisPoints * multiplier };
   }
 
-  const [units, decimals] = multiplier.toString().split('.');
-  const multiplierBasisPoints = BigInt(units + (decimals ?? ''));
-  const multiplierExponents = BigInt(10) ** BigInt(decimals?.length ?? 0);
+  const [numerator, denominator] = decimalNumberToFraction(multiplier);
 
   return {
     ...left,
-    basisPoints:
-      (left.basisPoints * multiplierBasisPoints) / multiplierExponents,
+    basisPoints: (left.basisPoints * numerator) / denominator,
   };
 };
 
@@ -308,13 +325,11 @@ export const divideAmount = <
     return { ...left, basisPoints: left.basisPoints / divisor };
   }
 
-  const [units, decimals] = divisor.toString().split('.');
-  const divisorBasisPoints = BigInt(units + (decimals ?? ''));
-  const divisorExponents = BigInt(10) ** BigInt(decimals?.length ?? 0);
+  const [numerator, denominator] = decimalNumberToFraction(divisor);
 
   return {
     ...left,
-    basisPoints: (left.basisPoints * divisorExponents) / divisorBasisPoints,
+    basisPoints: (left.basisPoints * denominator) / numerator,
   };
 };
 
